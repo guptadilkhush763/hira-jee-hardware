@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HIRA JEE HARDWARE - Billing</title>
+<style>
+:root{--blue:#183b63;--light:#eef3f8;--line:#cbd5e1;--ink:#172033}
+*{box-sizing:border-box}body{margin:0;background:#edf1f5;color:var(--ink);font-family:Arial,"Noto Sans Devanagari",sans-serif}
+header{background:var(--blue);color:white;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:21px;margin:0}header small{opacity:.9}
+main{max-width:1100px;margin:18px auto;padding:0 12px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+button{border:0;border-radius:8px;padding:10px 14px;background:var(--blue);color:#fff;font-weight:700;cursor:pointer}
+button.secondary{background:#64748b}button.green{background:#15803d}button.red{background:#b91c1c}
+.panel{background:#fff;border:1px solid #d8e0e9;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #1020300c}
+h2{font-size:17px;margin:0 0 12px;color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+label{display:block;font-size:12px;color:#526174;margin-bottom:5px;font-weight:700}
+input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:7px;font-size:14px;background:white;min-width:0}
+.billhead{text-align:center;border-bottom:2px solid #25364a;padding:4px 0 12px;margin-bottom:12px}
+.billhead h2{font-size:23px;margin:0 0 4px;color:#111}.billhead p{margin:4px 0;font-size:13px}
+.meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 0;font-size:14px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:0;table-layout:fixed}
+th,td{border-left:1px solid #555;border-right:1px solid #555;border-top:0;border-bottom:0;padding:6px 4px;font-size:12px;text-align:center;overflow-wrap:anywhere}
+thead th{border-top:1px solid #555;border-bottom:1px solid #555;background:#fff;color:#172033}
+tbody tr:last-child td{border-bottom:1px solid #555}
+td input{padding:6px 3px;border:1px solid #d4dce5;border-radius:3px;text-align:center;font-size:12px}
+.discount-print{display:none}td .itemname{width:100%;min-width:0;text-align:left}td .qty{width:100%}td .rate{width:100%}td .unit{width:100%}td .disc{width:100%}
+.amount{text-align:right;font-weight:700;white-space:nowrap}
+.totals{margin:0 0 0 auto;max-width:330px}
+.totalrow{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid #d8e0e9}
+.grand{font-size:20px;font-weight:800;color:var(--blue)}
+.words{font-size:12px;margin-top:10px;padding:7px 2px;background:#fff;border-radius:0}
+.footer{display:flex;justify-content:space-between;align-items:end;margin-top:34px;gap:20px;font-size:12px}
+.sign{text-align:center;border-top:1px solid #555;padding-top:7px;min-width:170px}
+.note{font-size:12px;color:#64748b;margin-top:8px}
+.hidden{display:none}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}main{margin:10px auto}.panel{padding:12px}header h1{font-size:18px}}
+@media print{
+ body{background:#fff}.no-print,header{display:none!important}main{max-width:none;margin:0;padding:0}.panel{border:0;box-shadow:none;padding:0;margin:0 0 10px}
+ #bill{padding:0 4mm}.billhead h2{font-size:22px}th,td{font-size:11px;padding:5px 4px}
+ table{min-width:0}.tablewrap{overflow:visible}td input,td select{border:0;padding:2px;background:transparent;appearance:none}
+ .discount-cell input{display:none!important}.discount-cell .discount-print{display:inline!important}
+ .remove-col{display:none}.footer{margin-top:45px}input{color:#000}.no-print{display:none!important}.print-only{display:inline!important}.totals input{display:none}.billhead{border:0!important}
+ @page{size:A4;margin:12mm}
+}
+</style>
+</head>
+<body>
+<header><div><h1>HIRA JEE HARDWARE</h1><small>KoylaJaan Chowk, Biraul, Darbhanga, Bihar</small></div><div><small>NON-GST BILLING SOFTWARE</small></div></header>
+<main>
+<div class="toolbar no-print">
+<button onclick="newBill()">＋ नया बिल</button>
+<button class="secondary" onclick="saveBill()">बिल सेव करें</button>
+<button class="green" onclick="window.print()">🖨 Print / PDF</button>
+<button class="secondary" onclick="showProducts()">सामान की लिस्ट</button>
+</div>
+
+<section class="panel no-print">
+<h2>बिल की जानकारी</h2>
+<div class="grid">
+<div><label>Bill No.</label><input id="billNo"></div>
+<div><label>Date</label><input id="billDate" type="date"></div>
+<div><label>Party / ग्राहक का नाम</label><input id="party" placeholder="ग्राहक का नाम"></div>
+<div><label>Party Address</label><input id="partyAddress" placeholder="ग्राहक का पता"></div>
+</div>
+</section>
+
+<section class="panel" id="bill">
+<div class="billhead" style="position:relative;border:0;margin-bottom:8px;padding:0 0 4px">
+<p style="text-align:center;margin:0 0 5px"><b>GSTN.: 10DIXPD1246M1Z5</b></p>
+<h2 style="font-size:22px;margin:0">HIRA JEE HARDWARE</h2>
+<p>KoylaJaan Chowk, Biraul, Darbhanga, Bihar</p>
+<p style="font-size:17px;font-weight:bold;margin-top:8px">Bill of Supply</p>
+</div>
+<div class="meta"><span><b>Invoice No.:</b> <span id="pBillNo"></span></span><span><b>Dated:</b> <span id="pDate"></span></span></div>
+<div class="meta" style="display:block;margin:8px 0 10px"><b>Party :</b> <span id="pParty">Cash Customer</span><br><span id="pPartyAddress"></span></div>
+<div class="tablewrap">
+<table id="itemsTable">
+<thead><tr><th style="width:5%">Sl<br>No.</th><th style="width:41%">Description of Goods</th><th style="width:13%">Quantity</th><th style="width:11%">Rate</th><th style="width:9%">per</th><th style="width:7%">Disc. %</th><th style="width:14%">Amount</th><th class="remove-col no-print">×</th></tr></thead>
+<tbody id="items"></tbody>
+</table>
+</div>
+<div class="no-print" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+<button onclick="addRow()">＋ सामान जोड़ें</button>
+<button class="secondary" onclick="showProducts()">पुराने सामान से चुनें</button>
+</div>
+<div class="totals">
+<div class="totalrow"><span id="subtotalLabel"> </span><b id="subtotal">₹ 0.00</b></div>
+<div class="totalrow"><span>LOADING</span><b><input id="loading" class="no-print" type="number" min="0" step="0.01" value="0" oninput="calc()"><span id="pLoading" class="print-only hidden">₹ 0.00</span></b></div>
+<div class="totalrow"><span>R/o</span><b><input id="roundoff" class="no-print" type="number" step="0.01" value="0" oninput="calc()"><span id="pRoundoff" class="print-only hidden">₹ 0.00</span></b></div>
+<div class="totalrow grand"><span>Total</span><span id="grandTotal">₹ 0.00</span></div>
+</div>
+<div class="words"><b>Amount Chargeable (in words)</b> &nbsp; <span style="float:right">E. &amp; O.E</span><br><b><span id="amountWords">Zero Rupees Only</span></b></div>
+<div class="footer"><div><small>This is a Computer Generated Invoice</small></div><div class="sign">For HIRA JEE HARDWARE<br><br>Authorised Signatory</div></div>
+</section>
+
+<section class="panel no-print hidden" id="productsPanel">
+<h2>सामान की स्थायी लिस्ट</h2>
+<p class="note">यहाँ सामान एक बार जोड़ें। अगली बार हर बिल में चुन सकते हैं। Stock/माल का हिसाब नहीं रखा जाएगा।</p>
+<div class="grid">
+<div><label>सामान का नाम</label><input id="newName" placeholder="जैसे PVC Pipe"></div>
+<div><label>Rate</label><input id="newRate" type="number" min="0" step="0.01" placeholder="0"></div>
+<div><label>Unit</label><select id="newUnit"><option>pcs</option><option>PKT</option><option>KG</option><option>Meter</option><option>Feet</option><option>Set</option><option>Bag</option><option>Box</option></select></div>
+<div style="display:flex;align-items:end"><button class="green" onclick="addProduct()">सामान सेव करें</button></div>
+</div>
+<div id="productList" style="margin-top:12px"></div>
+</section>
+</main>
+
+<!-- Firebase Cloud Sync -->
+<style>
+#cloudLogin{position:fixed;inset:0;background:#edf1f5;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+#cloudLogin .loginbox{background:#fff;border:1px solid #cbd5e1;border-radius:14px;padding:22px;width:min(420px,100%);box-shadow:0 8px 30px #0002}
+#cloudLogin input{margin:6px 0 12px}
+#cloudStatus{font-size:12px;padding:7px 10px;border-radius:8px;background:#e2e8f0;color:#172033}
+</style>
+<div id="cloudLogin">
+ <div class="loginbox">
+  <h2>HIRA JEE HARDWARE — Login</h2>
+  <p class="note">Mobile और Laptop पर एक ही सामान, Rate और Bills इस्तेमाल करने के लिए Login करें।</p>
+  <label>Email</label><input id="cloudEmail" type="email" autocomplete="username" placeholder="आपकी Firebase Email">
+  <label>Password</label><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Password">
+  <button id="cloudLoginBtn" type="button">Login और Sync शुरू करें</button>
+  <p id="cloudLoginMsg" class="note"></p>
+ </div>
+</div>
+<div class="toolbar no-print" style="align-items:center">
+ <span id="cloudStatus">Cloud Sync: Login आवश्यक</span>
+ <button id="cloudLogoutBtn" class="secondary" type="button" style="display:none">Logout</button>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+ apiKey: "AIzaSyCLQOThdr8gWj4XFUANGXjJoVLL7tOzpzU",
+ authDomain: "hira-jee-hardware.firebaseapp.com",
+ projectId: "hira-jee-hardware",
+ storageBucket: "hira-jee-hardware.firebasestorage.app",
+ messagingSenderId: "799887269521",
+ appId: "1:799887269521:web:ec174aa40921e192182930",
+ measurementId: "G-42HYNXYVN6"
+};
+firebase.initializeApp(firebaseConfig);
+const cloudAuth = firebase.auth();
+const cloudDb = firebase.firestore();
+let cloudUid = null, stopProducts = null, stopBills = null, applyingCloud = false;
+const cloudStatus = (s)=>{ const e=document.getElementById('cloudStatus'); if(e)e.textContent='Cloud Sync: '+s; };
+const productDocId = name => 'p_'+Array.from(String(name).toLowerCase()).reduce((h,c)=>((h*31+c.charCodeAt(0))>>>0),7).toString(16);
+const userCol = name => cloudDb.collection('users').doc(cloudUid).collection(name);
+async function cloudSaveProduct(p){
+ if(!cloudUid || applyingCloud) return;
+ await userCol('products').doc(productDocId(p.name)).set({name:p.name,rate:Number(p.rate)||0,unit:p.unit||'pcs',updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+}
+async function cloudDeleteProduct(p){
+ if(!cloudUid) return;
+ await userCol('products').doc(productDocId(p.name)).delete();
+}
+async function loadCloudCounter(){const d=await userCol('settings').doc('main').get();if(d.exists && Number(d.data().billCounter)>billCounter){billCounter=Number(d.data().billCounter);localStorage.setItem('hj_bill_counter',billCounter);}}
+function startCloudListeners(){
+ if(stopProducts)stopProducts(); if(stopBills)stopBills();
+ stopProducts=userCol('products').onSnapshot(snap=>{
+  applyingCloud=true;
+  products=snap.docs.map(d=>d.data()).filter(p=>p.name);
+  localStorage.setItem('hj_products',JSON.stringify(products));
+  renderProducts();
+  applyingCloud=false;
+  cloudStatus('जुड़ा हुआ — सामान Sync हो गया');
+ },err=>cloudStatus('सामान Sync त्रुटि: '+err.message));
+ stopBills=userCol('bills').orderBy('createdAt','desc').onSnapshot(snap=>{
+  const bills=snap.docs.map(d=>d.data());
+  localStorage.setItem('hj_bills',JSON.stringify(bills));
+  cloudStatus('जुड़ा हुआ — Bills Sync हो गए');
+ },err=>cloudStatus('Bill Sync त्रुटि: '+err.message));
+}
+async function migrateLocalData(){
+ const marker='hj_cloud_migrated_'+cloudUid;
+ if(localStorage.getItem(marker)==='yes') return;
+ const pc=userCol('products'), bc=userCol('bills');
+ const [ps,bs]=await Promise.all([pc.get(),bc.get()]);
+ if(ps.empty && products.length){
+  const batch=cloudDb.batch();
+  products.forEach(p=>batch.set(pc.doc(productDocId(p.name)),{name:p.name,rate:Number(p.rate)||0,unit:p.unit||'pcs'}));
+  await batch.commit();
+ }
+ const localBills=JSON.parse(localStorage.getItem('hj_bills')||'[]');
+ if(bs.empty && localBills.length){
+  for(let i=0;i<localBills.length;i+=400){
+   const batch=cloudDb.batch();
+   localBills.slice(i,i+400).forEach(b=>batch.set(bc.doc(),{...b,createdAt:firebase.firestore.FieldValue.serverTimestamp()}));
+   await batch.commit();
+  }
+ }
+ localStorage.setItem(marker,'yes');
+}
+cloudAuth.onAuthStateChanged(async user=>{
+ if(!user){cloudUid=null;document.getElementById('cloudLogin').style.display='flex';document.getElementById('cloudLogoutBtn').style.display='none';cloudStatus('Login आवश्यक');return;}
+ cloudUid=user.uid;
+ document.getElementById('cloudLogin').style.display='none';
+ document.getElementById('cloudLogoutBtn').style.display='inline-block';
+ cloudStatus('पुराना डेटा सुरक्षित रखते हुए पहली Sync…');
+ try{await migrateLocalData();await loadCloudCounter();startCloudListeners();}
+ catch(e){cloudStatus('Sync शुरू नहीं हुआ: '+e.message);alert('Firebase Sync त्रुटि: '+e.message);}
+});
+document.getElementById('cloudLoginBtn').onclick=async()=>{
+ const msg=document.getElementById('cloudLoginMsg');msg.textContent='Login हो रहा है…';
+ try{await cloudAuth.signInWithEmailAndPassword(document.getElementById('cloudEmail').value.trim(),document.getElementById('cloudPassword').value);}
+ catch(e){msg.textContent='Login नहीं हुआ: '+e.message;}
+};
+document.getElementById('cloudLogoutBtn').onclick=()=>cloudAuth.signOut();
+</script>
+
+<script>
+const $=id=>document.getElementById(id);
+let products=JSON.parse(localStorage.getItem('hj_products')||'[]');
+let billCounter=Number(localStorage.getItem('hj_bill_counter')||1);
+const money=n=>'₹ '+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+function dateISO(){let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function init(){ $('billDate').value=dateISO();$('billNo').value='HJH/'+String(billCounter).padStart(4,'0');addRow();syncHead()}
+function syncHead(){ $('pBillNo').textContent=$('billNo').value;$('pDate').textContent=$('billDate').value;$('pParty').textContent=$('party').value||'Cash Customer';$('pPartyAddress').textContent=$('partyAddress').value}
+['billNo','billDate','party','partyAddress'].forEach(id=>$(id).addEventListener('input',syncHead));
+function addRow(p={}){let tr=document.createElement('tr');tr.innerHTML=`<td class="sl"></td><td><input class="itemname" list="savedNames" placeholder="सामान का नाम" value="${esc(p.name||'')}" oninput="autoProduct(this)"></td><td><input class="qty" type="text" value="${esc(p.qty??1)}" oninput="calc()"></td><td><input class="rate" type="number" min="0" step="any" value="${p.rate??0}" oninput="calc()"></td><td><input class="unit" value="${esc(p.unit||'pcs')}"></td><td class="discount-cell"><input class="disc" type="number" min="0" max="100" step="any" value="${p.disc||''}" oninput="calc()"><span class="discount-print"></span></td><td class="amount">₹ 0.00</td><td class="remove-col no-print"><button class="red" style="padding:5px 9px" onclick="this.closest('tr').remove();calc()">×</button></td>`;$('items').appendChild(tr);calc()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function autoProduct(inp){let p=products.find(x=>x.name.toLowerCase()===inp.value.toLowerCase());if(p){let tr=inp.closest('tr');tr.querySelector('.rate').value=p.rate;tr.querySelector('.unit').value=p.unit;calc()}}
+function calc(){let subtotal=0;[...$('items').rows].forEach((tr,i)=>{tr.querySelector('.sl').textContent=i+1;let q=parseFloat(String(tr.querySelector('.qty').value).replace(/,/g,''))||0,r=+tr.querySelector('.rate').value||0,d=Math.max(0,+tr.querySelector('.disc').value||0);let gross=q*r;let a=gross*(1-Math.min(100,d)/100);tr.querySelector('.discount-print').textContent=tr.querySelector('.disc').value.trim()?tr.querySelector('.disc').value.trim()+'%':'';tr.querySelector('.amount').textContent=money(a);subtotal+=a});let loading=+$('loading').value||0,roundoff=+$('roundoff').value||0,total=subtotal+loading+roundoff;$('subtotal').textContent=money(subtotal);$('pLoading').textContent=money(loading);$('pRoundoff').textContent=money(roundoff);$('grandTotal').textContent=money(total);$('amountWords').textContent=rupeesWords(Math.round(total))+' Only';syncHead()}
+function addProduct(){let name=$('newName').value.trim(),rate=+$('newRate').value,unit=$('newUnit').value;if(!name){alert('सामान का नाम लिखें');return}let i=products.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());let obj={name,rate,unit};if(i>=0)products[i]=obj;else products.push(obj);localStorage.setItem('hj_products',JSON.stringify(products));if(cloudUid)cloudSaveProduct(obj).catch(e=>cloudStatus('Save त्रुटि: '+e.message));$('newName').value='';$('newRate').value='';renderProducts();alert('सामान सेव हो गया')}
+function showProducts(){$('productsPanel').classList.toggle('hidden');renderProducts()}
+function renderProducts(){let dl=document.getElementById('savedNames');if(!dl){dl=document.createElement('datalist');dl.id='savedNames';document.body.appendChild(dl)}dl.innerHTML=products.map(p=>`<option value="${esc(p.name)}">`).join('');$('productList').innerHTML=products.length?products.map((p,i)=>`<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #ddd;padding:8px 0;align-items:center;flex-wrap:wrap"><span><b>${esc(p.name)}</b> — ${money(p.rate)} / ${esc(p.unit)}</span><span><button class="secondary" onclick="editProductRate(${i})">Rate Edit</button> <button onclick="pickProduct(${i})">बिल में जोड़ें</button> <button class="red" onclick="delProduct(${i})">हटाएँ</button></span></div>`).join(''):'अभी कोई सामान सेव नहीं है।'}
+function editProductRate(i){let p=products[i];if(!p)return;let value=prompt(`${p.name} का नया Rate लिखें:`,p.rate);if(value===null)return;value=value.trim();if(value===''||!Number.isFinite(Number(value))||Number(value)<0){alert('कृपया सही Rate लिखें।');return;}p.rate=Number(value);localStorage.setItem('hj_products',JSON.stringify(products));if(cloudUid)cloudSaveProduct(p).catch(e=>cloudStatus('Rate Sync त्रुटि: '+e.message));renderProducts();alert(`${p.name} का नया Rate ${money(p.rate)} सेव हो गया।`)}
+function pickProduct(i){addRow({...products[i],qty:1,disc:0});}
+function delProduct(i){if(confirm('इस सामान को लिस्ट से हटाएँ?')){let removed=products[i];products.splice(i,1);localStorage.setItem('hj_products',JSON.stringify(products));if(cloudUid)cloudDeleteProduct(removed).catch(e=>cloudStatus('Delete Sync त्रुटि: '+e.message));renderProducts()}}
+async function saveBill(){let data={billNo:$('billNo').value,date:$('billDate').value,party:$('party').value,partyAddress:$('partyAddress').value,loading:$('loading').value,roundoff:$('roundoff').value,items:[...$('items').rows].map(tr=>({name:tr.querySelector('.itemname').value,qty:tr.querySelector('.qty').value,rate:tr.querySelector('.rate').value,unit:tr.querySelector('.unit').value,disc:tr.querySelector('.disc').value,disctype:'percent'}))};let bills=JSON.parse(localStorage.getItem('hj_bills')||'[]');bills.push(data);localStorage.setItem('hj_bills',JSON.stringify(bills));billCounter++;localStorage.setItem('hj_bill_counter',billCounter);try{if(cloudUid){await userCol('bills').add({...data,createdAt:firebase.firestore.FieldValue.serverTimestamp()});await userCol('settings').doc('main').set({billCounter},{merge:true});cloudStatus('बिल Cloud पर Sync हो गया');alert('बिल सेव और Cloud Sync हो गया।');}else{alert('बिल इस डिवाइस में सेव हुआ। Cloud Sync के लिए Login करें।');}}catch(e){alert('बिल इस डिवाइस में सेव हुआ, लेकिन Cloud Sync नहीं हुआ: '+e.message);}}
+function newBill(){if(!confirm('नया बिल शुरू करें?'))return;$('items').innerHTML='';$('party').value='';$('partyAddress').value='';$('loading').value=0;$('roundoff').value=0;$('billDate').value=dateISO();$('billNo').value='HJH/'+String(billCounter).padStart(4,'0');addRow();calc()}
+function rupeesWords(n){if(!n)return'Zero Rupees';let a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];function under(x){if(x<20)return a[x];if(x<100)return b[Math.floor(x/10)]+(x%10?' '+a[x%10]:'');return a[Math.floor(x/100)]+' Hundred'+(x%100?' '+under(x%100):'')}let out=[];let units=[[10000000,'Crore'],[100000,'Lakh'],[1000,'Thousand'],[100,'Hundred']];for(let [v,w] of units){if(n>=v){let q=Math.floor(n/v);out.push(under(q)+' '+w);n%=v}}if(n)out.push(under(n));return out.join(' ')+' Rupees'}
+init();renderProducts();
+</script>
+</body></html>
